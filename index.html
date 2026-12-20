@@ -74,6 +74,7 @@ footer img{height:96px;margin-bottom:12px}
 @media(max-width:900px){.in{grid-template-columns:1fr;gap:40px}.grid{grid-template-columns:1fr 1fr}.shots,.steps{grid-template-columns:1fr}.stats .glass{grid-template-columns:1fr 1fr;row-gap:20px}.hero{padding-top:130px}}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.bar nav a.l{display:none}.btn{font-size:20px;padding:13px 28px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+.snow{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 </style>
 </head>
 <body>
@@ -91,6 +92,7 @@ footer img{height:96px;margin-bottom:12px}
 
 <section class="hero">
   <img class="bg" id="bg" alt="">
+  <canvas class="snow" id="snow" aria-hidden="true"></canvas>
   <div class="in">
     <div>
       <span class="chip glass">GTA V 1.57 para PS4 y PS5</span>
@@ -172,6 +174,55 @@ document.querySelectorAll("[data-dl]").forEach(function(a){
   a.setAttribute("download", "CrystalisV2.rar");
 });
 document.getElementById("bg").src = document.getElementById("s1").src;
+
+// Nieve en la portada: solo puntos blancos
+(function(){
+  var cv=document.getElementById("snow"); if(!cv) return;
+  var hero=cv.parentElement, ctx=cv.getContext("2d"), flakes=[], w=0, h=0, dpr=1, run=false, last=0;
+  var still=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function make(first){
+    var r=Math.random();
+    return {x:Math.random()*w, y:first?Math.random()*h:-10,
+      r:r<.7?0.8+Math.random()*0.9:1.8+Math.random()*1.4,
+      v:20+Math.random()*40, a:.35+Math.random()*.55,
+      s:Math.random()*Math.PI*2, f:.4+Math.random()*.9, d:8+Math.random()*18};
+  }
+  function size(){
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    w=hero.clientWidth; h=hero.clientHeight;
+    cv.width=w*dpr; cv.height=h*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+    var n=Math.round(Math.min(160,Math.max(50,w*h/9000)));
+    while(flakes.length<n) flakes.push(make(true));
+    flakes.length=n;
+    if(still) draw();
+  }
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    for(var i=0;i<flakes.length;i++){
+      var p=flakes[i];
+      ctx.globalAlpha=p.a; ctx.fillStyle="#fff";
+      ctx.beginPath(); ctx.arc(p.x+Math.sin(p.s)*p.d,p.y,p.r,0,6.2832); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+  function tick(t){
+    if(!run) return;
+    var dt=Math.min((t-last)/1000,.05); last=t;
+    for(var i=0;i<flakes.length;i++){
+      var p=flakes[i]; p.y+=p.v*dt; p.s+=p.f*dt;
+      if(p.y>h+10){ flakes[i]=make(false); flakes[i].x=Math.random()*w; }
+    }
+    draw(); requestAnimationFrame(tick);
+  }
+  size();
+  window.addEventListener("resize",size);
+  if(!still && "IntersectionObserver" in window){
+    new IntersectionObserver(function(e){
+      if(e[0].isIntersecting){ if(!run){ run=true; last=performance.now(); requestAnimationFrame(tick);} }
+      else run=false;
+    }).observe(hero);
+  } else if(!still){ run=true; requestAnimationFrame(tick); }
+})();
 </script>
 </body>
 </html>
